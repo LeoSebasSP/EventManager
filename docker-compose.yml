@@ -1,0 +1,38 @@
+services:
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: eventmanager-postgres
+    environment:
+      POSTGRES_USER: eventmanager
+      POSTGRES_PASSWORD: eventmanager
+      POSTGRES_DB: eventmanager_auth
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pgdata:/var/lib/postgresql # From Postgres 18, is /var/lib/postgresql, is not more /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -u eventmanager -d eventmanager_auth"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  mongo:
+    image: mongo:8
+    container_name: eventmanager-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: [ "CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  pgdata:
+  mongodata:
